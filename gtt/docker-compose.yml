@@ -1,0 +1,97 @@
+# One-command portfolio demo: 3 replicated shards + coordinator (quorum routing).
+services:
+  n1:
+    build: .
+    command:
+      - python
+      - raft_kv.py
+      - --node-id
+      - n1
+      - --listen
+      - "0.0.0.0:5001"
+      - --cluster
+      - n1=n1:5001,n2=n2:5002,n3=n3:5003
+      - --data-dir
+      - /data
+    volumes:
+      - n1data:/data
+    ports:
+      - "5001:5001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+      start_period: 25s
+
+  n2:
+    build: .
+    command:
+      - python
+      - raft_kv.py
+      - --node-id
+      - n2
+      - --listen
+      - "0.0.0.0:5002"
+      - --cluster
+      - n1=n1:5001,n2=n2:5002,n3=n3:5003
+      - --data-dir
+      - /data
+    volumes:
+      - n2data:/data
+    ports:
+      - "5002:5002"
+
+  n3:
+    build: .
+    command:
+      - python
+      - raft_kv.py
+      - --node-id
+      - n3
+      - --listen
+      - "0.0.0.0:5003"
+      - --cluster
+      - n1=n1:5001,n2=n2:5002,n3=n3:5003
+      - --data-dir
+      - /data
+    volumes:
+      - n3data:/data
+    ports:
+      - "5003:5003"
+
+  coordinator:
+    build: .
+    command:
+      - python
+      - coordinator.py
+      - --bind
+      - 0.0.0.0:7000
+      - --nodes
+      - n1=n1:5001,n2=n2:5002,n3=n3:5003
+      - --replication-factor
+      - "3"
+      - --R
+      - "2"
+      - --W
+      - "2"
+    ports:
+      - "7000:7000"
+    depends_on:
+      n1:
+        condition: service_healthy
+      n2:
+        condition: service_started
+      n3:
+        condition: service_started
+
+volumes:
+  n1data: {}
+  n2data: {}
+  n3data: {}
