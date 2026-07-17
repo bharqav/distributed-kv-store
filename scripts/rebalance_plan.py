@@ -13,11 +13,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from coordinator import parse_nodes  # noqa: E402
-from hash_ring import ConsistentHashRing  # noqa: E402
+from dkvs.routing.coordinator import parse_nodes  # noqa: E402
+from dkvs.routing.ring import ConsistentHashRing  # noqa: E402
 
 
 def _ring_node_ids(nodes_str: str) -> list[str]:
@@ -28,7 +31,7 @@ def main() -> None:
     p = argparse.ArgumentParser(
         description="Plan shard ownership changes after coordinator membership update (routing only, no data movement)."
     )
-    p.add_argument("--old-nodes", required=True, help='e.g. n1=127.0.0.1:5001,n2=127.0.0.1:5002,n3=127.0.0.1:5003')
+    p.add_argument("--old-nodes", required=True, help="e.g. n1=127.0.0.1:5001,n2=127.0.0.1:5002,n3=127.0.0.1:5003")
     p.add_argument("--new-nodes", required=True, help="Target membership string (same format)")
     p.add_argument("--vnodes", type=int, default=64)
     p.add_argument("--replication-factor", type=int, default=3)

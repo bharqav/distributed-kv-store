@@ -1,10 +1,17 @@
 FROM python:3.11-slim
 
+LABEL org.opencontainers.image.title="DKVS Storage Node / Coordinator"
+LABEL org.opencontainers.image.description="Distributed Key-Value Store with Raft consensus"
+LABEL org.opencontainers.image.licenses="MIT"
+
 WORKDIR /app
-COPY hash_ring.py hlc.py metrics_export.py raft_kv.py coordinator.py cli.py wal.py dkvs_log.py http_support.py ./
+
+# Install package (and entrypoints) before copying source for better layer caching.
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --no-cache-dir -e .
 
 ENV PYTHONUNBUFFERED=1
 EXPOSE 5001 5002 5003 7000
 
-# Default overridden by docker-compose per service
-CMD ["python", "-c", "print('Use docker-compose to run n1/n2/n3/coordinator')"]
+CMD ["python", "-c", "print('Use: docker compose up to launch the cluster')"]

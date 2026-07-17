@@ -1,15 +1,68 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "dkvs"
 version = "0.1.0"
-description = "Distributed key-value store — portfolio-grade demo (Raft-style replication, consistent hashing, R/W quorum)"
+description = "Production-grade distributed key-value store with Raft consensus, consistent hashing, and HLC causal ordering"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "DKVS contributors" }]
+authors = [{ name = "DKVS Contributors" }]
+keywords = ["raft", "consensus", "distributed-systems", "key-value", "database", "hlc", "consistent-hashing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: System :: Distributed Computing",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+    "mypy>=1.8",
+]
+
+[project.scripts]
+dkvs-node = "dkvs.client.cli:run_node"
+dkvs-coordinator = "dkvs.client.cli:run_coordinator"
+dkvs-cli = "dkvs.client.cli:run_cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dkvs"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["src/dkvs"]
+omit = ["*/tests/*"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_return_any = true
+warn_unused_ignores = true
+check_untyped_defs = true
