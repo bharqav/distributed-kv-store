@@ -1,10 +1,16 @@
-# One-command portfolio demo: 3 replicated shards + coordinator (quorum routing).
+# One-command demo: 3 Raft storage nodes + stateless coordinator.
+# Usage: docker compose up --build
+#
+# Coordinator: http://localhost:7000
+# Node n1:     http://localhost:5001
+# Node n2:     http://localhost:5002
+# Node n3:     http://localhost:5003
+
 services:
   n1:
     build: .
     command:
-      - python
-      - raft_kv.py
+      - dkvs-node
       - --node-id
       - n1
       - --listen
@@ -17,24 +23,18 @@ services:
       - n1data:/data
     ports:
       - "5001:5001"
+    restart: unless-stopped
     healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/ready')",
-        ]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/ready')"]
       interval: 5s
       timeout: 3s
-      retries: 8
-      start_period: 25s
+      retries: 10
+      start_period: 20s
 
   n2:
     build: .
     command:
-      - python
-      - raft_kv.py
+      - dkvs-node
       - --node-id
       - n2
       - --listen
@@ -47,12 +47,18 @@ services:
       - n2data:/data
     ports:
       - "5002:5002"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
 
   n3:
     build: .
     command:
-      - python
-      - raft_kv.py
+      - dkvs-node
       - --node-id
       - n3
       - --listen
@@ -65,12 +71,18 @@ services:
       - n3data:/data
     ports:
       - "5003:5003"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5003/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
 
   coordinator:
     build: .
     command:
-      - python
-      - coordinator.py
+      - dkvs-coordinator
       - --bind
       - 0.0.0.0:7000
       - --nodes
@@ -83,13 +95,14 @@ services:
       - "2"
     ports:
       - "7000:7000"
+    restart: unless-stopped
     depends_on:
       n1:
         condition: service_healthy
       n2:
-        condition: service_started
+        condition: service_healthy
       n3:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   n1data: {}
